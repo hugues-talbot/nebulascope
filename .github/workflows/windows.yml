@@ -44,6 +44,19 @@ jobs:
           & "$env:VCPKG_INSTALLATION_ROOT/vcpkg" install --triplet $env:VCPKG_TRIPLET
 
       # ---- CCfits + libXISF from source, cached -----------------------------
+      # The MSVC toolset version is part of the cache key. These are C++
+      # libraries: built with one toolset and linked into an application built
+      # with the next, every test that reads a FITS file hung (runner image
+      # 20261116, MSVC 14.51 -> 14.52, v0.98.1). A new toolset rebuilds them.
+      - name: MSVC toolset version
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $f = Join-Path $vs 'VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt'
+          $v = if (Test-Path $f) { (Get-Content $f -Raw).Trim() } else { "image-$env:ImageVersion" }
+          "MSVC toolset: $v"
+          "MSVC_TOOLSET=$v" >> $env:GITHUB_ENV
+
       - name: Cache CCfits + libXISF
         id: depcache
         uses: actions/cache@v4
@@ -51,7 +64,7 @@ jobs:
           path: ${{ env.DEPS }}
           # vcpkg.json is part of the key: libXISF links vcpkg-provided libs
           # (zlib/lz4/zstd), so a manifest change must rebuild the dep layer.
-          key: deps-${{ runner.os }}-ccfits2.7-libxisf-${{ hashFiles('.github/workflows/windows.yml', 'vcpkg.json') }}
+          key: deps-${{ runner.os }}-msvc${{ env.MSVC_TOOLSET }}-ccfits2.7-libxisf-${{ hashFiles('.github/workflows/windows.yml', 'vcpkg.json') }}
 
       - name: Build CCfits
         if: steps.depcache.outputs.cache-hit != 'true'
@@ -132,7 +145,7 @@ jobs:
         # need them on PATH (vcpkg's applocal copy covers cfitsio only).
         run: |
           $env:PATH = "$env:DEPS\bin;$env:GITHUB_WORKSPACE\vcpkg_installed\$env:VCPKG_TRIPLET\bin;$env:PATH"
-          ctest --test-dir build --build-config Release --output-on-failure 2>&1 | Tee-Object ctest.log
+          ctest --test-dir build --build-config Release --output-on-failure --timeout 300 2>&1 | Tee-Object ctest.log
           exit $LASTEXITCODE
 
       # Failing test output lands in the run-page summary, readable at a
