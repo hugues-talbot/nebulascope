@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -64,14 +64,14 @@ div.csl-indent {
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-fd437c11ef914449285a5c26e0daa494.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-c22d121c1962cb4eb0d4148300656303.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-fd437c11ef914449285a5c26e0daa494.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-f96d2219453da0876632d9fd1d208777.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-3fb7a42b696391d87266e2a21b646e0c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-f96d2219453da0876632d9fd1d208777.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -409,6 +409,7 @@ div.csl-indent {
   <li><a href="#orient-to-sky-parity-is-in-the-plate-solution-2026-11-19" id="toc-orient-to-sky-parity-is-in-the-plate-solution-2026-11-19" class="nav-link" data-scroll-target="#orient-to-sky-parity-is-in-the-plate-solution-2026-11-19">Orient to Sky: parity is in the plate solution (2026-11-19)</a></li>
   <li><a href="#cfitsio-is-entered-by-one-thread-at-a-time-2026-11-20" id="toc-cfitsio-is-entered-by-one-thread-at-a-time-2026-11-20" class="nav-link" data-scroll-target="#cfitsio-is-entered-by-one-thread-at-a-time-2026-11-20">CFITSIO is entered by one thread at a time (2026-11-20)</a></li>
   <li><a href="#a-scripted-run-has-its-own-settings-2026-11-19" id="toc-a-scripted-run-has-its-own-settings-2026-11-19" class="nav-link" data-scroll-target="#a-scripted-run-has-its-own-settings-2026-11-19">A scripted run has its own settings (2026-11-19)</a></li>
+  <li><a href="#licence-gpl-3.0-or-later-2026-12-23" id="toc-licence-gpl-3.0-or-later-2026-12-23" class="nav-link" data-scroll-target="#licence-gpl-3.0-or-later-2026-12-23">Licence: GPL-3.0-or-later (2026-12-23)</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/hugues-talbot/nebulascope/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -564,6 +565,10 @@ div.csl-indent {
 <h2 class="anchored" data-anchor-id="a-scripted-run-has-its-own-settings-2026-11-19">A scripted run has its own settings (2026-11-19)</h2>
 <p>Field report: File ▸ Open Recent listed test fixtures in place of the user’s own files. Every <code>--run</code> (the smoke test, the conformance check, ad-hoc verification scripts) wrote the real settings directory: the window fills in <code>shortcuts.ini</code> at start-up, each opened file goes into <code>recent.ini</code>, and some commands save a preference (<code>debayer &lt;pattern&gt; &lt;method&gt;</code>, the histogram common-axis toggle).</p>
 <p>Decision: when <code>--run</code> is on the command line, <code>main()</code> points QSettings (IniFormat, UserScope, which all three settings files use) at a private QTemporaryDir before the first settings object exists; the directory is removed on exit. Done in <code>main()</code> rather than by testing a “script is driving” flag at each write: that flag is set after the window has been built and the command-line files opened, so the first writes would already be through. Consequence, accepted and documented: a script starts from the built-in default preferences and shortcuts, not the user’s. That is also what makes a script reproducible from one machine to the next. What a script needs is set inside it, or with the per-run options (<code>--orient</code>, <code>--mouse</code>, <code>--lang</code>). A CTest (<code>settings_isolation</code>, Unix) runs a script with HOME pointing at an empty directory and fails if any <code>.ini</code> appears there.</p>
+</section>
+<section id="licence-gpl-3.0-or-later-2026-12-23" class="level2">
+<h2 class="anchored" data-anchor-id="licence-gpl-3.0-or-later-2026-12-23">Licence: GPL-3.0-or-later (2026-12-23)</h2>
+<p>NebulaScope is under the GNU General Public License, version 3 or later (<code>LICENSE</code> at the root, statement in the README, <code>license</code> field in <code>CITATION.cff</code>). The choice follows from a dependency: libXISF is GPL-3.0-or-later, so any binary that reads or writes XISF has to be distributed under GPL 3 terms whatever licence the rest of the source carries. A permissive licence on NebulaScope’s own files would have described the source but not the program people download. The other dependencies are compatible: Qt 6 under LGPL-3.0, CFITSIO and CCfits under permissive terms, pocketfft under BSD-3-Clause. “Or later” keeps the code usable with a future GPL version, and lets code under “GPL 2 or later” (the author’s earlier viewer, imview) be reused here. The licence text travels with each package: in <code>Contents/Resources</code> of the macOS bundle, beside the executable in the Windows and Linux archives, and under <code>share/doc/nebulascope</code> in the <code>.deb</code>. Source files carry no per-file header; the root <code>LICENSE</code> covers them.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
