@@ -744,7 +744,12 @@ void MainWindow::showAbout() {
         .arg(QString::fromUtf8(appinfo::kVersion) + QStringLiteral("  ·  ")
                  + QString::fromUtf8(appbuild::gitDescribe()),
              QString::fromUtf8(appinfo::kCopyright),
-             QString::fromUtf8(appinfo::kAboutExtraHtml)));
+             // The licence line is the program's, not the owner's metadata:
+             // it is translated here and goes ahead of the AppInfo.h extras.
+             tr("<p style='color:#7e8b98;font-size:11px'>Free software under the"
+                " GNU General Public License, version 3 or later. It comes with"
+                " no warranty. Licence text: gnu.org/licenses</p>")
+                 + QString::fromUtf8(appinfo::kAboutExtraHtml)));
     box.setStandardButtons(QMessageBox::Ok);
     box.exec();
 }

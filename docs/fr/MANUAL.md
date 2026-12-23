@@ -1210,6 +1210,9 @@ reconstitue à l'identique, pour écraser ou réenregistrer.
   `-dirty` si compilé avec des changements non commités) — un binaire de
   test dit ainsi toujours de quel commit il provient. Aussi en ligne de
   commande : `--version`.
+  La boîte de dialogue indique aussi la licence : NebulaScope est un
+  logiciel libre sous licence publique générale GNU (GPL), version 3 ou
+  ultérieure (fichier `LICENSE`).
 
 ## 16. Dépannage
 

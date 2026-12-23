@@ -1054,6 +1054,8 @@ name reassembles exactly, for overwriting or re-saving.
   e.g. `v0.92-3-ga6a8118`, `-dirty` when built from uncommitted changes) —
   so a test binary always says which commit it is. Also on the command
   line: `--version`.
+  The dialog also states the licence: NebulaScope is free software under
+  the GNU General Public License, version 3 or later (file `LICENSE`).
 
 ## 16. Troubleshooting
 
