@@ -85,6 +85,8 @@ jobs:
           mkdir -p "$APP/Contents/Frameworks"
           cp "$DEPS"/lib/libXISF*.dylib "$APP/Contents/Frameworks/" || true
           "$QT_ROOT_DIR/bin/macdeployqt" "$APP" -verbose=1
+          # The licence travels with the binary (GPL-3.0-or-later).
+          cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
           # macdeployqt edits dylibs, invalidating their ad-hoc signatures — re-sign.
           codesign --force --deep -s - "$APP"
           codesign --verify --deep "$APP"

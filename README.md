@@ -250,5 +250,23 @@ button from it).
 
 ## License
 
-TODO — pick one before publishing (MIT/BSD-3 are common for tools like this).
-Note CFITSIO, CCfits, and libXISF carry their own licenses.
+Copyright © 2026 Hugues Talbot.
+
+NebulaScope is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. It is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE. The full text is in [LICENSE](LICENSE)
+(SPDX: `GPL-3.0-or-later`).
+
+The libraries NebulaScope is built on carry their own licenses, all
+compatible with the above:
+
+| Component | License |
+|---|---|
+| Qt 6 (Core, Gui, Widgets, Concurrent, Network) | LGPL-3.0 |
+| libXISF | GPL-3.0-or-later |
+| CFITSIO, CCfits | permissive (NASA/GSFC HEASARC) |
+| zlib, lz4, zstd, pugixml (used by libXISF) | Zlib, BSD-2-Clause, BSD-3-Clause, MIT |
+| pocketfft (in `src/third_party`) | BSD-3-Clause |

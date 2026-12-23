@@ -170,6 +170,8 @@ jobs:
           # cfitsio & friends from the manifest install; CCfits + XISF from the deps prefix
           Copy-Item "$env:GITHUB_WORKSPACE/vcpkg_installed/$env:VCPKG_TRIPLET/bin/*.dll" $out -ErrorAction SilentlyContinue
           Copy-Item "$env:DEPS/bin/*.dll" $out -ErrorAction SilentlyContinue
+          # The licence travels with the binary (GPL-3.0-or-later).
+          Copy-Item LICENSE "$out/LICENSE.txt"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

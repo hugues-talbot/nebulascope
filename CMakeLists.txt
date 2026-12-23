@@ -113,6 +113,7 @@ if(UNIX AND NOT APPLE)
     install(FILES icon/NebulaScope.iconset/icon_256x256.png
             DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
             RENAME nebulascope.png)
+    install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/nebulascope)
 
     set(CPACK_GENERATOR DEB)
     set(CPACK_PACKAGE_NAME "nebulascope")

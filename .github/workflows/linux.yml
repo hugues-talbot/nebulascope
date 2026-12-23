@@ -84,7 +84,7 @@ jobs:
           mkdir -p package/NebulaScope/lib
           cp build/src/nebulascope package/NebulaScope/
           cp "$DEPS"/lib/libXISF.so* package/NebulaScope/lib/ 2>/dev/null || true
-          cp README.md package/NebulaScope/
+          cp README.md LICENSE package/NebulaScope/
           cat > package/NebulaScope/run.sh <<'EOF'
           #!/bin/sh
           # Run NebulaScope with the bundled libXISF; system Qt6/cfitsio/ccfits required:

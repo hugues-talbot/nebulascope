@@ -578,3 +578,21 @@ What a script needs is set inside it, or with the per-run options
 (`--orient`, `--mouse`, `--lang`). A CTest (`settings_isolation`, Unix)
 runs a script with HOME pointing at an empty directory and fails if any
 `.ini` appears there.
+
+## Licence: GPL-3.0-or-later (2026-12-23)
+
+NebulaScope is under the GNU General Public License, version 3 or later
+(`LICENSE` at the root, statement in the README, `license` field in
+`CITATION.cff`). The choice follows from a dependency: libXISF is
+GPL-3.0-or-later, so any binary that reads or writes XISF has to be
+distributed under GPL 3 terms whatever licence the rest of the source
+carries. A permissive licence on NebulaScope's own files would have
+described the source but not the program people download. The other
+dependencies are compatible: Qt 6 under LGPL-3.0, CFITSIO and CCfits under
+permissive terms, pocketfft under BSD-3-Clause. "Or later" keeps the code
+usable with a future GPL version, and lets code under "GPL 2 or later"
+(the author's earlier viewer, imview) be reused here. The licence text
+travels with each package: in `Contents/Resources` of the macOS bundle,
+beside the executable in the Windows and Linux archives, and under
+`share/doc/nebulascope` in the `.deb`. Source files carry no per-file
+header; the root `LICENSE` covers them.
