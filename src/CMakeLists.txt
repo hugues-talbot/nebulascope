@@ -47,12 +47,15 @@ target_link_libraries(astro_core PUBLIC
 # ---- application (widgets + ui) -------------------------------------------
 set(CMAKE_AUTORCC ON)
 
-# macOS dock icon. Generate it once with:  ./icon/make_icns.sh
-# If it isn't present we still build (just without a custom icon).
+# Platform executable icons (macOS .icns via ./icon/make_icns.sh, Windows .ico via app.rc).
+# If absent we still build (just without a custom icon).
 set(APP_ICON_MACOS ${CMAKE_SOURCE_DIR}/icon/NebulaScope.icns)
+set(APP_ICON_WIN   ${CMAKE_SOURCE_DIR}/icon/NebulaScope.ico)
 set(APP_ICON_SOURCES "")
 if(APPLE AND EXISTS ${APP_ICON_MACOS})
     set(APP_ICON_SOURCES ${APP_ICON_MACOS})
+elseif(WIN32 AND EXISTS ${APP_ICON_WIN})
+    set(APP_ICON_SOURCES app/app.rc)
 endif()
 
 add_executable(nebulascope
