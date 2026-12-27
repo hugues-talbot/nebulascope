@@ -234,6 +234,7 @@ int main(int argc, char** argv) {
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, scriptSettings->path());
     }
 
+    app.setDesktopFileName(QStringLiteral("nebulascope")); // links Wayland app_id to nebulascope.desktop
     app.setWindowIcon(QIcon(":/appicon.png"));   // bundled via Qt resource; .icns drives the macOS dock
     applyTheme(app);
 

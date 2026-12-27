@@ -110,8 +110,13 @@ if(UNIX AND NOT APPLE)
         INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}/nebulascope")
     install(FILES packaging/nebulascope.desktop
             DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-    install(FILES icon/NebulaScope.iconset/icon_256x256.png
-            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
+    foreach(_sz 16 32 128 256 512)
+        install(FILES icon/NebulaScope.iconset/icon_${_sz}x${_sz}.png
+                DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${_sz}x${_sz}/apps
+                RENAME nebulascope.png)
+    endforeach()
+    install(FILES icon/NebulaScope.iconset/icon_32x32-2x.png
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/64x64/apps
             RENAME nebulascope.png)
     install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/nebulascope)
 
