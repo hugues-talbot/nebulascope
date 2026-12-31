@@ -626,9 +626,11 @@ réorientée.*
 ![Grille AD/Déc sur un master de luminance résolu, ellipses SExtractor superposées](../screenshots/grid-astrometry.png)
 
 Les solutions sont lues depuis les mots-clés WCS FITS (TAN) et depuis les
-propriétés XISF `PCL:AstrometricSolution` de PixInsight ; les images non
-résolues se rabattent sur les mots-clés de pointage du télescope pour des
-coordonnées approchées.
+propriétés XISF de PixInsight : `AstrometricSolution` (PixInsight 1.9.6 et
+suivants) ou `PCL:AstrometricSolution` (versions antérieures). C'est la
+partie linéaire d'une solution PixInsight qui est utilisée, pas son modèle
+de distorsion. Les images non résolues se rabattent sur les mots-clés de
+pointage du télescope pour des coordonnées approchées.
 
 - Lecture au survol : AD/Déc du pixel sous le curseur.
 - **Grille AD/Déc** (**Maj+G**) avec libellés de coordonnées alignés sur les
@@ -1232,8 +1234,13 @@ reconstitue à l'identique, pour écraser ou réenregistrer.
   en v0.84+ (flottants normalisés dans [0,1]) ; réenregistrez le fichier.
   Les blocs compressés (v0.86+) sont vérifiés sous PI et hors de cause.
 - *AD/Déc absents sur un XISF* — vérifiez que le fichier porte des
-  propriétés `PCL:AstrometricSolution:*` (filtre du panneau Infos :
-  `Astrometric`).
+  propriétés `AstrometricSolution:*` ou `PCL:AstrometricSolution:*` (filtre
+  du panneau Infos : `Astrometric`).
+- *Un XISF enregistré par PixInsight 1.9.6 échoue avec « ZSTD decompression
+  failed », ou s'ouvre sans AD/Déc* — cette version a changé la façon de
+  stocker les données compressées et les solutions astrométriques. Mettez
+  NebulaScope à jour ; une compilation depuis les sources demande libXISF
+  0.2.18 ou plus récent.
 - *Annotations déplacées après import* — elles se projettent via
   l'orientation enregistrée ; si le fichier annexe précède la v0.12,
   réorientez et réenregistrez une fois.

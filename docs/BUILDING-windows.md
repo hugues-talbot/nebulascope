@@ -36,6 +36,11 @@ cmake --install build --config Release
 
 (CCfits source: HEASARC. libXISF: https://gitea.nouspiro.space/nou/libXISF)
 
+Use **libXISF 0.2.18 or later** (tag `v0.2.18` is what the released packages
+are built with). Earlier versions cannot read the compressed files of
+PixInsight 1.9.6: they fail with "ZSTD decompression failed", and the `io`
+test fails.
+
 ## 3. Configure and build NebulaScope
 
 From the repository root:

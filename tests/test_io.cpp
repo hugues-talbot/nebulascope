@@ -188,6 +188,31 @@ NS_TEST(pixinsight_written_xisf_interop) {
     NS_CHECK(worst <= 1.0 / 65535.0 + 1e-7);
 }
 
+NS_TEST(xisf_compression_subblocks_with_stored_ones) {
+    // PixInsight 1.9.6 (XISF specification, Revision 2) writes a compressed
+    // block as independent subblocks and stores those that do not shrink
+    // uncompressed, with equal compressed and uncompressed lengths. The
+    // fixtures hold the pixels of pi_f32_plain.xisf encoded that way
+    // (tests/testdata/make_subblock_fixtures.py): 12 subblocks each, some
+    // stored, some compressed. Reading them needs libXISF 0.2.18 or later;
+    // an older library fails here with "ZSTD decompression failed".
+    const QString dir = QStringLiteral(NS_TESTDATA_DIR);
+    io::LoadResult ref = io::loadImage(dir + "/pi_f32_plain.xisf");
+    NS_CHECK(ref.ok && ref.image.isValid());
+    for (const char* name : { "/sub_zstd_sh.xisf", "/sub_zlib_sh.xisf" }) {
+        io::LoadResult r = io::loadImage(dir + name);
+        NS_CHECK(r.ok && r.image.isValid());
+        if (!r.ok) { std::printf("  %s: %s\n", name, r.error.toUtf8().constData()); continue; }
+        bool same = r.image.width() == ref.image.width() &&
+                    r.image.height() == ref.image.height() &&
+                    r.image.channels() == ref.image.channels();
+        for (int c = 0; same && c < ref.image.channels(); ++c)
+            same = std::memcmp(r.image.plane<float>(c), ref.image.plane<float>(c),
+                               ref.image.samplesPerChannel() * sizeof(float)) == 0;
+        NS_CHECK(same);
+    }
+}
+
 // The asynchronous display decode puts CFITSIO on a worker thread while the
 // interface thread probes the SAME file for its HDUs. CFITSIO built without
 // reentrancy (the Windows build) shares one internal structure between two

@@ -596,3 +596,41 @@ travels with each package: in `Contents/Resources` of the macOS bundle,
 beside the executable in the Windows and Linux archives, and under
 `share/doc/nebulascope` in the `.deb`. Source files carry no per-file
 header; the root `LICENSE` covers them.
+
+## XISF from PixInsight 1.9.6: libXISF pinned, two solution namespaces (2026-12-31)
+
+PixInsight 1.9.6 (October 2026) writes files under two revisions of the
+XISF specification made the same autumn, and NebulaScope could not open
+them. Two things changed for a reader.
+
+Compressed data blocks are now written as independent subblocks of 4 MiB
+(the `subblocks` attribute, which existed before but was only used above
+4 GiB), and Revision 2 lets a subblock that does not shrink be stored
+uncompressed, with equal compressed and uncompressed lengths. About half
+the subblocks of a real Float32 master are stored that way. libXISF reads
+them from 0.2.18 on; 0.2.13 failed with "ZSTD decompression failed" on
+Zstandard blocks and returned wrong pixels without an error on zlib ones.
+The CI workflows therefore clone the tag `v0.2.18` instead of the head of
+the repository, which also makes the three packages reproducible; CMake
+warns about an older library (version read from `libxisf.pc`, the header
+has none). The fix is the library's, not ours: decoding stays in libXISF.
+The test fixtures `sub_zstd_sh.xisf` and `sub_zlib_sh.xisf` are synthetic
+(`tests/testdata/make_subblock_fixtures.py`) because a real file with
+subblocks is larger than 4 MiB.
+
+The plate solution moved from `PCL:AstrometricSolution:*` to the standard
+`AstrometricSolution:*` namespace (Revision 1), and the one solved 1.9.6
+file examined carries no WCS keywords. `Wcs::fromHeader` reads the standard
+namespace first, then the older one. The specification makes the standard
+namespace self-sufficient, so when it holds a solution we cannot use (a
+projection other than gnomonic) the older namespace is not used in its
+place. Only the first layer is read (reference point and 2x2 matrix), as
+before. On a 9528 x 6352 frame at 0.76 arcsec per pixel, that linear
+layer reproduces the file's own control points to 0.2 pixel rms within
+300 pixels of the centre and 1.7 pixel rms over the whole frame; the
+difference is the distortion model, which is not evaluated.
+
+A side effect on writing: libXISF 0.2.18 stores a block that does not
+shrink uncompressed, as Revision 2 asks. Readers older than that revision
+cannot read such a block. It only arises for data that compression cannot
+reduce at all.

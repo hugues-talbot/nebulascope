@@ -195,8 +195,10 @@ vectors; 90°/flips apply inverses; arbitrary rotation stores angle pairs.
 `tests/` holds framework-free CTest units (`nstest.h`: NS_TEST/NS_CHECK,
 exit code = failure count) — thirteen binaries: core (stretch/adjust/
 transform/stats invariants), io (format round-trips incl. XISF
-normalization + per-codec compression, the image cache, FITS access from
-two threads), wcs (incl. parity and the sky-orientation plan), catalog,
+normalization + per-codec compression, compression subblocks as PixInsight
+1.9.6 writes them, the image cache, FITS access from two threads), wcs
+(incl. both PixInsight solution namespaces, parity and the sky-orientation
+plan), catalog,
 combine (+ colour transport), colormap, debayer, psf, deconv, starremove,
 gaia, simbad (the failover with a scripted probe, no network), ds9reg —
 plus three tests that run the real app headless (offscreen

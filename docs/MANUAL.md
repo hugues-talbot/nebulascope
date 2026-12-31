@@ -536,9 +536,11 @@ should without the image being reoriented.*
 
 ![RA/Dec grid over a plate-solved luminance master, SExtractor ellipses overlaid](screenshots/grid-astrometry.png)
 
-Solutions are read from FITS WCS keywords (TAN) and from PixInsight's
-`PCL:AstrometricSolution` XISF properties; unsolved frames fall back to
-telescope-pointing keywords for approximate coordinates.
+Solutions are read from FITS WCS keywords (TAN) and from PixInsight's XISF
+properties: `AstrometricSolution` (PixInsight 1.9.6 and later) or
+`PCL:AstrometricSolution` (earlier versions). The linear part of a
+PixInsight solution is used, not its distortion model. Unsolved frames fall
+back to telescope-pointing keywords for approximate coordinates.
 
 - Hover readout: RA/Dec of the pixel under the cursor.
 - **RA/Dec grid overlay** (**Shift+G**) with labelled, axis-aligned
@@ -1074,7 +1076,12 @@ name reassembles exactly, for overwriting or re-saving.
   (floats normalized to [0,1]); re-save the file. Compressed blocks
   (v0.86+) are PI-verified and not the culprit.
 - *RA/Dec missing on an XISF* — confirm the file carries
-  `PCL:AstrometricSolution:*` properties (Info panel filter: `Astrometric`).
+  `AstrometricSolution:*` or `PCL:AstrometricSolution:*` properties (Info
+  panel filter: `Astrometric`).
+- *An XISF saved by PixInsight 1.9.6 fails with "ZSTD decompression failed",
+  or opens without RA/Dec* — that version changed how compressed data and
+  plate solutions are stored. Update NebulaScope; a build from source needs
+  libXISF 0.2.18 or later.
 - *Annotations misplaced after import* — they map through the recorded
   orientation; if the sidecar predates v0.12, re-orient and re-save once.
 - *A professional FITS frame looks mirrored, or upside down compared with

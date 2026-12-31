@@ -109,7 +109,9 @@ jobs:
           & "$env:VCPKG_INSTALLATION_ROOT/vcpkg" install pkgconf --triplet $env:VCPKG_TRIPLET --classic
           $pkgconf = "$env:VCPKG_INSTALLATION_ROOT/installed/$env:VCPKG_TRIPLET/tools/pkgconf/pkgconf.exe"
           $env:PKG_CONFIG_PATH = "$vcpkgInst/lib/pkgconfig"
-          git clone --depth 1 https://gitea.nouspiro.space/nou/libXISF
+          # Pinned release. 0.2.18 is the first that reads the files of
+          # PixInsight 1.9.6 (compression subblocks stored uncompressed).
+          git clone --depth 1 --branch v0.2.18 https://gitea.nouspiro.space/nou/libXISF
           cmake -S libXISF -B libxisf-build `
             -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=$env:VCPKG_TRIPLET `

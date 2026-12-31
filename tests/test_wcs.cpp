@@ -98,6 +98,46 @@ NS_TEST(wcs_pcl_properties_match_fits_keywords) {
     NS_CHECK_NEAR(dec1, dec2, 1e-9);
 }
 
+NS_TEST(wcs_standard_solution_namespace) {
+    // PixInsight 1.9.6 writes AstrometricSolution:* (XISF specification,
+    // Revision 1) and no WCS keywords: the same solution as under the older
+    // PCL: namespace must come out, and the standard namespace wins when a
+    // file carries both.
+    const double s = 1.2 / 3600.0;
+    const QString mat = QStringLiteral("[2×2] %1, 0, 0, %2").arg(-s, 0, 'g', 15).arg(s, 0, 'g', 15);
+    ImageHeader fits = tanHeader(210.5, 54.3, 400.5, 300.5, 1.2);
+    ImageHeader std1;
+    std1.properties["AstrometricSolution:Version"] = "1.0";
+    std1.properties["AstrometricSolution:ProjectionSystem"] = "Gnomonic";
+    std1.properties["AstrometricSolution:ReferenceCelestialCoordinates"] = "210.5, 54.3";
+    std1.properties["AstrometricSolution:ReferenceImageCoordinates"] = "399.5, 299.5";
+    std1.properties["AstrometricSolution:LinearTransformationMatrix"] = mat;
+    Wcs a = Wcs::fromHeader(fits), b = Wcs::fromHeader(std1);
+    NS_CHECK(a.valid() && b.valid());
+    double ra1, dec1, ra2, dec2;
+    NS_CHECK(a.pixelToSky(123.0, 456.0, ra1, dec1));
+    NS_CHECK(b.pixelToSky(123.0, 456.0, ra2, dec2));
+    NS_CHECK_NEAR(ra1, ra2, 1e-9);
+    NS_CHECK_NEAR(dec1, dec2, 1e-9);
+
+    // Both namespaces, with different reference points: the standard one is used.
+    ImageHeader both = std1;
+    both.properties["PCL:AstrometricSolution:ProjectionSystem"] = "Gnomonic";
+    both.properties["PCL:AstrometricSolution:ReferenceCelestialCoordinates"] = "10.0, -20.0";
+    both.properties["PCL:AstrometricSolution:ReferenceImageCoordinates"] = "399.5, 299.5";
+    both.properties["PCL:AstrometricSolution:LinearTransformationMatrix"] = mat;
+    Wcs c = Wcs::fromHeader(both);
+    NS_CHECK(c.valid());
+    NS_CHECK(c.pixelToSky(123.0, 456.0, ra2, dec2));
+    NS_CHECK_NEAR(ra1, ra2, 1e-9);
+    NS_CHECK_NEAR(dec1, dec2, 1e-9);
+
+    // A standard solution in a projection we do not handle makes the solution
+    // unavailable: the older namespace is not used in its place.
+    both.properties["AstrometricSolution:ProjectionSystem"] = "Stereographic";
+    NS_CHECK(!Wcs::fromHeader(both).valid());
+}
+
 NS_TEST(wcs_transform_inverses) {
     // RotCW∘RotCCW and FlipH∘FlipH must restore the original sky mapping.
     const int W = 640, H = 480;

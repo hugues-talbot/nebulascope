@@ -30,6 +30,12 @@ cd ..
 
 Installs `/usr/local/lib/libXISF.so` and `/usr/local/include/libxisf.h`.
 
+Use **libXISF 0.2.18 or later** (`git clone --branch v0.2.18 ...` for exactly
+the version the released packages are built with). Earlier versions cannot
+read the compressed files of PixInsight 1.9.6: they fail with "ZSTD
+decompression failed", and the `io` test fails. CMake prints a warning when
+it finds an older one.
+
 ## 3. Configure and build NebulaScope
 
 From the repository root:

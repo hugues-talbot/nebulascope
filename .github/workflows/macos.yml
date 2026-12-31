@@ -45,7 +45,9 @@ jobs:
       - name: Build libXISF
         if: steps.depcache.outputs.cache-hit != 'true'
         run: |
-          git clone --depth 1 https://gitea.nouspiro.space/nou/libXISF
+          # Pinned release. 0.2.18 is the first that reads the files of
+          # PixInsight 1.9.6 (compression subblocks stored uncompressed).
+          git clone --depth 1 --branch v0.2.18 https://gitea.nouspiro.space/nou/libXISF
           cmake -S libXISF -B libxisf-build -G Ninja \
             -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_BUILD_TYPE=Release
           cmake --build libxisf-build

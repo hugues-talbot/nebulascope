@@ -61,11 +61,11 @@ Wcs Wcs::fromFitsKeywords(const ImageHeader& h) {
     return w;
 }
 
-// PixInsight XISF: PCL:AstrometricSolution:* typed properties, surfaced by the
+// PixInsight XISF: astrometric-solution typed properties, surfaced by the
 // XISF reader's XML-header scan. Vectors arrive serialized as "a, b" and
 // matrices as "[2×2] a, b, c, d" — parse those strings.
-static bool propVec(const ImageHeader& h, const char* id, int n, double* out) {
-    QString v = h.properties.value(QLatin1String(id)).toString();
+static bool propVec(const ImageHeader& h, const QString& id, int n, double* out) {
+    QString v = h.properties.value(id).toString();
     if (v.isEmpty()) return false;
     if (v.startsWith(QLatin1Char('['))) {          // strip "[R×C] " dimension prefix
         const int br = v.indexOf(QLatin1Char(']'));
@@ -86,18 +86,37 @@ static bool propVec(const ImageHeader& h, const char* id, int n, double* out) {
     return true;
 }
 
+// The first layer of a solution (projection, reference point, linear matrix)
+// under one property namespace. `found` says whether the namespace holds a
+// solution at all, valid for us or not.
+static bool solutionLayer(const ImageHeader& h, const QString& ns, bool& found,
+                          double rc[2], double ic[2], double m[4]) {
+    found = h.properties.contains(ns + QLatin1String("ReferenceCelestialCoordinates"));
+    if (!found) return false;
+    // Only the gnomonic (TAN) projection is handled; PI names it explicitly.
+    const QString proj = h.properties.value(ns + QLatin1String("ProjectionSystem")).toString();
+    if (!proj.isEmpty() && !proj.contains(QLatin1String("Gnomonic"), Qt::CaseInsensitive))
+        return false;
+    return propVec(h, ns + QLatin1String("ReferenceCelestialCoordinates"), 2, rc) &&
+           propVec(h, ns + QLatin1String("ReferenceImageCoordinates"),     2, ic) &&
+           propVec(h, ns + QLatin1String("LinearTransformationMatrix"),    4, m);
+}
+
 Wcs Wcs::fromPclProperties(const ImageHeader& h) {
     Wcs w;
-    // Only the gnomonic (TAN) projection is handled; PI names it explicitly.
-    const QString proj = h.properties.value(
-        QStringLiteral("PCL:AstrometricSolution:ProjectionSystem")).toString();
-    if (!proj.isEmpty() && !proj.contains(QLatin1String("Gnomonic"), Qt::CaseInsensitive))
-        return w;
-
+    // The standard namespace first: PixInsight 1.9.6 and later write
+    // AstrometricSolution:* (XISF specification, Revision 1) and no WCS
+    // keywords. Earlier versions wrote the same quantities under
+    // PCL:AstrometricSolution:*. A solution in the standard namespace is
+    // self-sufficient by specification, so when one is there and we cannot
+    // use it, the older namespace is not consulted in its place.
     double rc[2], ic[2], m[4];
-    if (!propVec(h, "PCL:AstrometricSolution:ReferenceCelestialCoordinates", 2, rc)) return w;
-    if (!propVec(h, "PCL:AstrometricSolution:ReferenceImageCoordinates",     2, ic)) return w;
-    if (!propVec(h, "PCL:AstrometricSolution:LinearTransformationMatrix",    4, m))  return w;
+    bool found = false;
+    if (!solutionLayer(h, QStringLiteral("AstrometricSolution:"), found, rc, ic, m)) {
+        if (found) return w;
+        if (!solutionLayer(h, QStringLiteral("PCL:AstrometricSolution:"), found, rc, ic, m))
+            return w;
+    }
 
     w.m_crval1 = rc[0]; w.m_crval2 = rc[1];        // degrees
     // PI image coordinates share our top-left origin; pixelToSky() subtracts a

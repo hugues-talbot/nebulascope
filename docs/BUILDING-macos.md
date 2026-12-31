@@ -24,6 +24,11 @@ cd ..
 
 This installs `/opt/homebrew/lib/libXISF.dylib` and `/opt/homebrew/include/libxisf.h`.
 
+Use **libXISF 0.2.18 or later** (`git clone --branch v0.2.18 ...` for exactly
+the version the released packages are built with). Earlier versions cannot
+read the compressed files of PixInsight 1.9.6. CMake prints a warning when
+it finds an older one; to update, pull, rebuild and install again.
+
 ## 3. Configure and build NebulaScope
 
 From the repository root, first generate the app icon (once), then build:
@@ -87,6 +92,11 @@ or master) has `DataBlock::ZSTD`; the writer probes
 `CompressionCodecSupported(ZSTD)` at runtime and falls back to Zlib when the
 library was built without it. If the *symbol* is missing at compile time,
 update libXISF.
+
+**"ZSTD decompression failed" on a file from PixInsight 1.9.6, or the `io`
+test fails in `xisf_compression_subblocks_with_stored_ones`** — your libXISF
+is older than 0.2.18. PixInsight 1.9.6 stores compressed data as subblocks,
+some of them uncompressed (XISF specification, Revision 2). Update libXISF.
 
 **Undefined symbols for `lz4_*` / `zlib` / `pugixml` at link time** — your
 libXISF was built static. Uncomment the `find_library` lines in the top-level

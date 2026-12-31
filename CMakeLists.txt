@@ -88,6 +88,26 @@ if(NOT XISF_INCLUDE_DIR OR NOT XISF_LIB)
 endif()
 message(STATUS "libXISF: ${XISF_LIB}  (headers: ${XISF_INCLUDE_DIR})")
 
+# PixInsight 1.9.6 writes compressed XISF blocks as subblocks, some of them
+# stored uncompressed (XISF specification, Revision 2). libXISF reads those
+# from 0.2.18 on; an older one fails with "ZSTD decompression failed". The
+# library header carries no version, so read it from the pkg-config file
+# installed next to the library, when there is one.
+set(XISF_MIN_VERSION 0.2.18)
+get_filename_component(_xisf_libdir "${XISF_LIB}" DIRECTORY)
+if(EXISTS "${_xisf_libdir}/pkgconfig/libxisf.pc")
+    file(STRINGS "${_xisf_libdir}/pkgconfig/libxisf.pc" _xisf_ver_line REGEX "^Version:")
+    string(REGEX REPLACE "^Version:[ \t]*" "" XISF_VERSION "${_xisf_ver_line}")
+    if(XISF_VERSION AND XISF_VERSION VERSION_LESS XISF_MIN_VERSION)
+        message(WARNING "libXISF ${XISF_VERSION} is older than ${XISF_MIN_VERSION}: "
+                        "XISF files written by PixInsight 1.9.6 and later will not open, "
+                        "and the io test will fail. Update libXISF from "
+                        "https://gitea.nouspiro.space/nou/libXISF")
+    else()
+        message(STATUS "libXISF version: ${XISF_VERSION}")
+    endif()
+endif()
+
 # If libXISF was built STATIC, its compression deps aren't pulled in
 # transitively. Uncomment any the linker reports as undefined symbols and add
 # them to astro_core in src/CMakeLists.txt:

@@ -8,9 +8,11 @@
 // CDELT+CROTA2 fallbacks). XISF carries the same keywords embedded, so both
 // container formats share this parser.
 //
-// Spline ("distortion corrected") PixInsight solutions additionally store
-// PCL:AstrometricSolution:* properties; the linear keywords they also write are
-// used here as the (very close) approximation.
+// PixInsight stores its solutions as XISF properties: AstrometricSolution:*
+// from 1.9.6 on (XISF specification, Revision 1; no WCS keywords are written
+// any more), PCL:AstrometricSolution:* before. Only the linear layer is read
+// here (projection, reference point, 2x2 matrix): the best linear
+// approximation to a solution that may also carry a distortion model.
 //
 #include "core/ImageHeader.h"
 #include <QString>
