@@ -23,6 +23,7 @@
 #include "core/Deconvolve.h"
 #include "core/StarRemove.h"
 #include "core/GaiaQuery.h"
+#include "core/SimbadQuery.h"
 #include "core/ImageCache.h"
 #include "ui/AnnotationLayer.h"
 #include "render/StretchModel.h"
@@ -162,12 +163,10 @@ private slots:
     // Visual-CCW rotation that would bring celestial north up at the image
     // centre, in (-180, 180]; NaN without a plate solution.
     double northUpDelta() const;
-    // SIMBAD with failover: the main server is probed once per session; if
-    // it does not answer, the mirrors are asked together and the first that
-    // answers is kept until the app quits. `then` receives the chosen index
-    // into the server list, or -1 when none answers.
-    void withSimbadServer(std::function<void(int)> then);
-    void probeSimbad(int ix, std::function<void(int)> then);   // then(ix) if up, then(-1) if not
+    // SIMBAD with failover (core/SimbadQuery): the client chooses the server
+    // once per session; the window shows its status messages and opens the
+    // cone-search page in the browser.
+    SimbadClient* simbad();               // lazily created shared client
     void openSimbadCone(double raDeg, double decDeg, double radiusArcmin);
     void combineStars();                  // screen-blend starless + stars-only                         // Tools ▸ Combine Channels…
 
@@ -313,7 +312,7 @@ private:
                                            // oriented (exactly, any format) when next displayed
     QSet<QString>  m_skyOrientSeen;        // paths already considered for sky orientation at
                                            // open (once per row: Reset Orientation must stick)
-    int            m_simbadIx = -1;        // SIMBAD server kept for the session; -1 = not probed yet
+    SimbadClient*  m_simbad = nullptr;     // created on first use; keeps the server for the session
     QString        m_displayWanted;        // asked for, not yet shown
     QString        m_displayInFlight;      // decode running for the display
     QFutureWatcher<PrefetchResult>* m_displayWatcher = nullptr;

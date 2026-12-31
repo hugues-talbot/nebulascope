@@ -571,7 +571,7 @@ bool ScriptRunner::execute(const QString& line, QString& err) {
     if (cmd == QLatin1String("simbadprobe")) {
         bool done = false;
         int got = -1;
-        m_w->withSimbadServer([&](int ix) { got = ix; done = true; });
+        m_w->simbad()->withServer([&](int ix) { got = ix; done = true; });
         QElapsedTimer et; et.start();
         while (!done && et.elapsed() < 30000)
             QCoreApplication::processEvents(QEventLoop::AllEvents, 50);

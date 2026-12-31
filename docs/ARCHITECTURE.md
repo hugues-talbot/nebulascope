@@ -58,8 +58,14 @@ app/     entry point, theme, resources, user-maintained AppInfo.h
   decomposition: each star is fitted as an elliptical Moffat and
   subtracted, brightest first, on the running residual.
 - **GaiaQuery** — asynchronous Gaia DR3 cone searches against the ESA
-  archive (`GaiaClient`, the one core module that uses the network), with
-  proper motion propagated to the observation epoch.
+  archive (`GaiaClient`), with proper motion propagated to the observation
+  epoch. With SimbadQuery, one of the two core modules that use the network.
+- **SimbadQuery** — which SIMBAD server to use (`SimbadClient`): the main
+  site is probed once per session, then the official mirrors together, and
+  the first that answers is kept. It also builds the cone-search URL. It
+  holds no interface text: it reports through signals (`probing`,
+  `settled`, `diagnostic`) and the window words the messages. The probe is
+  a virtual method, so the failover logic is tested without the network.
 - **ImageCache** — LRU of decoded images + statistics + header, keyed by
   list entry, budgeted in bytes, never served stale (file time and size
   checked on every hit).
@@ -112,9 +118,9 @@ lock: the multi-HDU probe stands aside while a worker decode is in flight.
   a list click, a blink or an open runs on a worker (`displayPathAsync` →
   `decodeEntry` → cache → `displayPath`); the previous image stays live
   meanwhile, the latest request wins, and neighbours are prefetched the
-  same way. The SIMBAD server probe (main site, then the official
-  mirrors, the choice kept for the session) and the Stellarium remote
-  control live here.
+  same way. The Stellarium remote control lives here. For SIMBAD the
+  window only shows the client's status messages and opens the page in
+  the browser (`simbad()`, `openSimbadCone`).
 - **ViewGrid / ViewCell** — the split main view (≤5×5). One active cell;
   activation swaps the whole current-image state in/out of the cell
   (`onCellSwap`), so every per-path mechanism works unchanged. Inactive cells
@@ -187,12 +193,13 @@ vectors; 90°/flips apply inverses; arbitrary rotation stores angle pairs.
 ## Tests
 
 `tests/` holds framework-free CTest units (`nstest.h`: NS_TEST/NS_CHECK,
-exit code = failure count) — twelve binaries: core (stretch/adjust/
+exit code = failure count) — thirteen binaries: core (stretch/adjust/
 transform/stats invariants), io (format round-trips incl. XISF
 normalization + per-codec compression, the image cache, FITS access from
 two threads), wcs (incl. parity and the sky-orientation plan), catalog,
 combine (+ colour transport), colormap, debayer, psf, deconv, starremove,
-gaia, ds9reg — plus three tests that run the real app headless (offscreen
+gaia, simbad (the failover with a scripted probe, no network), ds9reg —
+plus three tests that run the real app headless (offscreen
 QPA) via ScriptRunner: `smoke` (`tests/smoke.nsc`), `settings_isolation`
 (a scripted run writes no settings file; Unix) and `sidecar_conformance`
 (the sidecar's display block, rendered by the NumPy reference in

@@ -140,7 +140,7 @@ src/
   CMakeLists.txt        # build targets (+ macOS .app bundle)
   core/                 # ImageData, ImageStats, Stretch (+ GHS), Colormap, Wcs,
                         # Debayer, PsfMeasure, Deconvolve, StarRemove,
-                        # Ds9Regions, SexCatalog, GaiaQuery, ImageCache, …
+                        # Ds9Regions, SexCatalog, GaiaQuery, SimbadQuery, ImageCache, …
   io/                   # ImageReader/Writer + FITS, XISF, Qt-image, TIFF backends
   render/               # StretchModel (shared state) + DisplayRenderer
   ui/                   # ImageView, Histogram*, AnnotationLayer, dialogs,
