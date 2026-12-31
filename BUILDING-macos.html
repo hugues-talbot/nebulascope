@@ -470,6 +470,7 @@ div.csl-indent {
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">--install</span> build</span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ..</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>This installs <code>/opt/homebrew/lib/libXISF.dylib</code> and <code>/opt/homebrew/include/libxisf.h</code>.</p>
+<p>Use <strong>libXISF 0.2.18 or later</strong> (<code>git clone --branch v0.2.18 ...</code> for exactly the version the released packages are built with). Earlier versions cannot read the compressed files of PixInsight 1.9.6. CMake prints a warning when it finds an older one; to update, pull, rebuild and install again.</p>
 </section>
 <section id="configure-and-build-nebulascope" class="level2">
 <h2 class="anchored" data-anchor-id="configure-and-build-nebulascope">3. Configure and build NebulaScope</h2>
@@ -497,6 +498,7 @@ div.csl-indent {
 <p><strong><code>pkg-config</code> can’t find cfitsio</strong> — add it to the search path explicitly:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">PKG_CONFIG_PATH</span><span class="op">=</span>/opt/homebrew/lib/pkgconfig:<span class="va">$PKG_CONFIG_PATH</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><strong><code>no member named 'ZSTD' in CompressionCodec</code></strong> — your libXISF predates zstd support (added upstream in 2023). Current libXISF (Homebrew 0.2.13+, or master) has <code>DataBlock::ZSTD</code>; the writer probes <code>CompressionCodecSupported(ZSTD)</code> at runtime and falls back to Zlib when the library was built without it. If the <em>symbol</em> is missing at compile time, update libXISF.</p>
+<p><strong>“ZSTD decompression failed” on a file from PixInsight 1.9.6, or the <code>io</code> test fails in <code>xisf_compression_subblocks_with_stored_ones</code></strong> — your libXISF is older than 0.2.18. PixInsight 1.9.6 stores compressed data as subblocks, some of them uncompressed (XISF specification, Revision 2). Update libXISF.</p>
 <p><strong>Undefined symbols for <code>lz4_*</code> / <code>zlib</code> / <code>pugixml</code> at link time</strong> — your libXISF was built static. Uncomment the <code>find_library</code> lines in the top-level <code>CMakeLists.txt</code> and the matching entry in <code>target_link_libraries</code> in <code>src/CMakeLists.txt</code>.</p>
 </section>
 <section id="verify-the-link" class="level2">

@@ -614,7 +614,7 @@ div.csl-indent {
 <figcaption>Grille AD/Déc sur un master de luminance résolu, ellipses SExtractor superposées</figcaption>
 </figure>
 </div>
-<p>Les solutions sont lues depuis les mots-clés WCS FITS (TAN) et depuis les propriétés XISF <code>PCL:AstrometricSolution</code> de PixInsight ; les images non résolues se rabattent sur les mots-clés de pointage du télescope pour des coordonnées approchées.</p>
+<p>Les solutions sont lues depuis les mots-clés WCS FITS (TAN) et depuis les propriétés XISF de PixInsight : <code>AstrometricSolution</code> (PixInsight 1.9.6 et suivants) ou <code>PCL:AstrometricSolution</code> (versions antérieures). C’est la partie linéaire d’une solution PixInsight qui est utilisée, pas son modèle de distorsion. Les images non résolues se rabattent sur les mots-clés de pointage du télescope pour des coordonnées approchées.</p>
 <ul>
 <li>Lecture au survol : AD/Déc du pixel sous le curseur.</li>
 <li><strong>Grille AD/Déc</strong> (<strong>Maj+G</strong>) avec libellés de coordonnées alignés sur les axes (densité réglée dans les Préférences).</li>
@@ -848,7 +848,8 @@ div.csl-indent {
 <li><em>Curseurs d’ajustement inertes</em> — les curseurs couleur (Température…Vibrance) sont désactivés pour les images mono ; les curseurs de tonalité fonctionnent partout.</li>
 <li><em>Une image étalonnée en couleur (SPCC/PCC) paraît non étalonnée</em> — l’<strong>Auto STF</strong> par canal (U) égalise les canaux et annule à l’écran la balance de l’étalonnage. Utilisez <strong>Auto STF (lié)</strong> (Maj+U), qui la préserve — ou enregistrez depuis PI avec sa STF active : la fonction d’affichage enregistrée est appliquée à l’ouverture.</li>
 <li><em>Un XISF de NebulaScope ressemble à du bruit dans PixInsight</em> — corrigé en v0.84+ (flottants normalisés dans [0,1]) ; réenregistrez le fichier. Les blocs compressés (v0.86+) sont vérifiés sous PI et hors de cause.</li>
-<li><em>AD/Déc absents sur un XISF</em> — vérifiez que le fichier porte des propriétés <code>PCL:AstrometricSolution:*</code> (filtre du panneau Infos : <code>Astrometric</code>).</li>
+<li><em>AD/Déc absents sur un XISF</em> — vérifiez que le fichier porte des propriétés <code>AstrometricSolution:*</code> ou <code>PCL:AstrometricSolution:*</code> (filtre du panneau Infos : <code>Astrometric</code>).</li>
+<li><em>Un XISF enregistré par PixInsight 1.9.6 échoue avec « ZSTD decompression failed », ou s’ouvre sans AD/Déc</em> — cette version a changé la façon de stocker les données compressées et les solutions astrométriques. Mettez NebulaScope à jour ; une compilation depuis les sources demande libXISF 0.2.18 ou plus récent.</li>
 <li><em>Annotations déplacées après import</em> — elles se projettent via l’orientation enregistrée ; si le fichier annexe précède la v0.12, réorientez et réenregistrez une fois.</li>
 <li><em>Un FITS professionnel paraît en miroir, ou à l’envers par rapport à DS9</em> — NebulaScope dessine la première ligne d’un fichier en haut, DS9 en bas. <strong>Image ▸ Orienter comme le ciel</strong> met le nord en haut et l’est à gauche pour chaque image résolue de la liste (§8) ; <strong>Préférences ▸ Orientation à l’ouverture</strong> le fait pour chaque FITS ouvert (§15).</li>
 <li><em>Nord en haut laisse l’est à droite</em> — une rotation ne peut pas défaire un miroir ; utilisez <strong>Orienter comme le ciel</strong>, qui retourne d’abord l’image quand la solution astrométrique l’indique.</li>

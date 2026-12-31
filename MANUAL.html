@@ -656,7 +656,7 @@ div.csl-indent {
 <figcaption>RA/Dec grid over a plate-solved luminance master, SExtractor ellipses overlaid</figcaption>
 </figure>
 </div>
-<p>Solutions are read from FITS WCS keywords (TAN) and from PixInsight’s <code>PCL:AstrometricSolution</code> XISF properties; unsolved frames fall back to telescope-pointing keywords for approximate coordinates.</p>
+<p>Solutions are read from FITS WCS keywords (TAN) and from PixInsight’s XISF properties: <code>AstrometricSolution</code> (PixInsight 1.9.6 and later) or <code>PCL:AstrometricSolution</code> (earlier versions). The linear part of a PixInsight solution is used, not its distortion model. Unsolved frames fall back to telescope-pointing keywords for approximate coordinates.</p>
 <ul>
 <li>Hover readout: RA/Dec of the pixel under the cursor.</li>
 <li><strong>RA/Dec grid overlay</strong> (<strong>Shift+G</strong>) with labelled, axis-aligned coordinate text (density set in Preferences).</li>
@@ -897,7 +897,8 @@ div.csl-indent {
 <li><em>Adjustment sliders seem inert</em> — colour sliders (Temp…Vibrance) are disabled for mono images; tone sliders work everywhere.</li>
 <li><em>A colour-calibrated (SPCC/PCC) image looks uncalibrated</em> — per-channel <strong>Auto STF</strong> (U) equalises the channels, cancelling the calibration’s balance on screen. Use <strong>Auto STF (linked)</strong> (Shift+U), which preserves it — or save from PI with its STF active: the saved display function is applied on open.</li>
 <li><em>NebulaScope XISF looks like noise in PixInsight</em> — fixed in v0.84+ (floats normalized to [0,1]); re-save the file. Compressed blocks (v0.86+) are PI-verified and not the culprit.</li>
-<li><em>RA/Dec missing on an XISF</em> — confirm the file carries <code>PCL:AstrometricSolution:*</code> properties (Info panel filter: <code>Astrometric</code>).</li>
+<li><em>RA/Dec missing on an XISF</em> — confirm the file carries <code>AstrometricSolution:*</code> or <code>PCL:AstrometricSolution:*</code> properties (Info panel filter: <code>Astrometric</code>).</li>
+<li><em>An XISF saved by PixInsight 1.9.6 fails with “ZSTD decompression failed”, or opens without RA/Dec</em> — that version changed how compressed data and plate solutions are stored. Update NebulaScope; a build from source needs libXISF 0.2.18 or later.</li>
 <li><em>Annotations misplaced after import</em> — they map through the recorded orientation; if the sidecar predates v0.12, re-orient and re-save once.</li>
 <li><em>A professional FITS frame looks mirrored, or upside down compared with DS9</em> — NebulaScope draws the first row of a file at the top, DS9 at the bottom. <strong>Image ▸ Orient to Sky</strong> puts north up and east left for every plate-solved image in the list (§8); <strong>Preferences ▸ Orientation at open</strong> does it for every FITS you open (§15).</li>
 <li><em>North Up leaves east on the right</em> — a rotation cannot undo a mirror; use <strong>Orient to Sky</strong>, which flips first when the plate solution says so.</li>
