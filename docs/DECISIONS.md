@@ -664,6 +664,8 @@ scatters by 0.12 to 0.18 px there). With the half-pixel offset the first
 figure becomes (-0.03, -0.05) px. In the application, Identify Star in
 Gaia DR3 on eleven of those stars reported a median separation of 0.54
 arcsec before and 0.22 after; 0.54 arcsec is half a pixel on each axis.
+(The 0.22 still held a rounding of the reference point, found next and
+removed on 2027-01-01: second entry below.)
 
 What was wrong before, for PixInsight solutions only: the RA/Dec of the
 hover readout and of the context menu, the separation reported by
@@ -735,3 +737,54 @@ Known and not changed here: Match from WCS fits a transform between two
 images in pixel coordinates and uses it between scene points. The two
 agree for frames in the same orientation and differ by up to one pixel
 for frames turned by half a turn (read from the code, not measured).
+
+## XISF floating-point properties come from the file, not from libXISF's strings (2027-01-01)
+
+The XISF reader keeps each property as a string. It asked libXISF first
+(`Variant::toString()`) and scanned the XML header itself only for what
+libXISF had not returned. Since libXISF 0.2.18 returns vector and matrix
+properties, its strings won for the astrometric solution, and they lose
+digits: an F64Vector is printed with six significant digits, a Float32 or
+Float64 scalar with six decimals (`std::to_string`). Matrices keep all
+their digits. PixInsight stores the reference point of a solution as two
+F64Vectors, so (55.248510357232, -35.280151534591) degrees was read as
+(55.2485, -35.2802) and (4764.0176094776, 3176.0150481664) px as
+(4764.02, 3176.02).
+
+Measured on the frame of the two entries above: every Gaia annotation
+sat a constant (+0.217, -0.073) px from where the solution in the file
+puts it (standard deviation 0.013 and 0.004 px); the rounding predicts
+(+0.221, -0.071) px, 0.18 arcsec. Six significant digits leave up to
+0.18 arcsec in declination and in right ascension below 100 degrees, and
+up to 1.8 arcsec in right ascension from 100 degrees on; two decimals on
+a four-digit pixel coordinate leave up to 0.005 px.
+
+Decision: for floating-point properties the header scan wins. A Float32
+or Float64 scalar keeps the text of its `value` attribute, which is what
+PixInsight wrote. An F64Vector or F64Matrix is decoded from its bytes and
+printed with the fewest digits that give back the same double (the scan
+used 13 significant digits before). Everything else stays libXISF's:
+strings, integers, time points, and any compressed block, which only
+libXISF decodes. The scan used to read the bytes of a compressed block as
+if they were the values (harmless while libXISF's string won, garbage in
+the property list when libXISF returned nothing); it now leaves them.
+
+Seen in the Info panel: a vector reads `55.248510357232,
+-35.280151534591` where it read `{55.2485,-35.2802}`, a small matrix
+`[2×2] a, b, c, d` where it read `{{a,b},{c,d}}`, and a scalar `2000`
+where it read `2000.000000`. `Wcs` parses both spellings.
+
+Checked on the same frame: the annotations moved by (-0.221, +0.071) px,
+and their mean distance from the star centroids went from (+0.21, -0.13)
+px over 8 stars to (-0.03, -0.05) px over 16, which is what the linear
+layer gives there (entry above). Identify Star in Gaia DR3 reported a
+median separation of 0.24 arcsec before and 0.15 after on the 8 stars
+common to both runs. The test
+`xisf_astrometric_solution_keeps_full_precision` reads a small file laid
+out as PixInsight writes one (`tests/testdata/pi_astrometry.xisf`, made by
+`make_astrometry_fixture.py`) and asks for the exact doubles; against the
+previous reader it fails with the reference pixel 0.22 px off.
+
+Not checked: a build against libXISF 0.2.13. The reader's earlier comments
+say it returned no vector properties, in which case the scan's 13 digits
+were used; CMake warns about such a build since 2026-12-31.

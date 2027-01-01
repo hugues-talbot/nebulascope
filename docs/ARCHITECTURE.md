@@ -79,7 +79,8 @@ app/     entry point, theme, resources, user-maintained AppInfo.h
 Abstract `ImageReader`/`ImageWriter` registries (`readerForFile()` by magic +
 extension). Backends: FITS (CCfits/CFITSIO; multi-HDU enumeration, tile
 compression, BSCALE/BZERO), XISF (libXISF; properties incl. astrometric
-solution), Qt image formats (JPEG/PNG/TIFF/WebP read; 16-bit TIFF write).
+solution, the floating-point ones taken from the XML header at full
+precision because libXISF's strings round them), Qt image formats (JPEG/PNG/TIFF/WebP read; 16-bit TIFF write).
 Write path: FITS/XISF/16-bit TIFF. The XISF writer normalizes float data to
 [0,1] (NSSCALE/NSZERO keywords keep the inverse map — PixInsight's bounds
 convention) and compresses data blocks per `SaveOptions` (Zstd/Zlib/LZ4,

@@ -4,6 +4,7 @@
 #include "nstest.h"
 #include "core/ImageCache.h"
 #include "core/ImageData.h"
+#include "core/Wcs.h"
 #include "io/ImageReader.h"
 #include "io/ImageWriter.h"
 #include <QFile>
@@ -15,6 +16,7 @@
 #include <atomic>
 #include <thread>
 #include <cstring>
+#include <vector>
 
 using namespace astro;
 
@@ -259,6 +261,81 @@ NS_TEST(fits_writes_typed_cards) {
     NS_CHECK(focOk);
     NS_CHECK(binOk);
     NS_CHECK(dateOk);
+}
+
+NS_TEST(xisf_astrometric_solution_keeps_full_precision) {
+    // PixInsight stores the reference point of an astrometric solution as two
+    // F64Vector properties. libXISF 0.2.18 returns a vector as a string with
+    // six significant digits (and a Float64 scalar with six decimals), which
+    // moved the reference point of a real frame by 0.18" (0.22 px). The reader
+    // must hand over the doubles that are in the file. The fixture
+    // (tests/testdata/make_astrometry_fixture.py) holds that frame's values.
+    io::LoadResult r = io::loadImage(QStringLiteral(NS_TESTDATA_DIR "/pi_astrometry.xisf"));
+    NS_CHECK(r.ok);
+    auto numbers = [&r](const char* id) {
+        QString v = r.header.properties.value(QLatin1String(id)).toString();
+        const int br = v.indexOf(QLatin1Char(']'));        // "[RxC] " prefix of a matrix
+        if (v.startsWith(QLatin1Char('[')) && br > 0) v = v.mid(br + 1);
+        v.remove(QLatin1Char('{'));                        // libXISF's own spelling
+        v.remove(QLatin1Char('}'));
+        std::vector<double> out;
+        for (const QString& part : v.split(QLatin1Char(','), Qt::SkipEmptyParts))
+            out.push_back(part.trimmed().toDouble());
+        return out;
+    };
+
+    // Exactly the doubles of the file: nothing rounded on the way.
+    const double rc[2] = { 55.248510357232, -35.280151534591 };
+    const double ic[2] = { 4764.0176094776, 3176.0150481664 };
+    const double m[4]  = { -3.402915075737069e-05, -2.095058658058297e-04,
+                            2.094606468979949e-04, -3.406799546956813e-05 };
+    const std::vector<double> vrc = numbers("AstrometricSolution:ReferenceCelestialCoordinates");
+    const std::vector<double> vic = numbers("AstrometricSolution:ReferenceImageCoordinates");
+    const std::vector<double> vm  = numbers("AstrometricSolution:LinearTransformationMatrix");
+    NS_CHECK(vrc.size() == 2);
+    NS_CHECK(vic.size() == 2);
+    NS_CHECK(vm.size() == 4);
+    if (vrc.size() == 2 && vic.size() == 2 && vm.size() == 4) {
+        for (int i = 0; i < 2; ++i) NS_CHECK(vrc[i] == rc[i]);
+        for (int i = 0; i < 2; ++i) NS_CHECK(vic[i] == ic[i]);
+        for (int i = 0; i < 4; ++i) NS_CHECK(vm[i] == m[i]);
+    }
+
+    // A matrix stored as a plain attached block, read by our own scan.
+    const double cpImage[6] = { 4701.2361450195, 3120.8823242188, 4835.9072265625,
+                                3204.4411621094, 4760.1137695313, 3251.6572265625 };
+    const std::vector<double> vcp = numbers("AstrometricSolution:ControlPoints:Image");
+    NS_CHECK(vcp.size() == 6);
+    for (std::size_t i = 0; i < vcp.size() && i < 6; ++i) NS_CHECK(vcp[i] == cpImage[i]);
+
+    // A compressed block is libXISF's to decode: its bytes are not the values,
+    // so our scan must leave it alone. A libXISF that does not return matrix
+    // properties gives nothing here, which is also acceptable.
+    const double cpCel[6] = { 55.263417129385, -35.291204873116, 55.239981540672,
+                              -35.265873310944, 55.230127845563, -35.281940027718 };
+    const std::vector<double> vcz = numbers("AstrometricSolution:ControlPoints:Celestial");
+    NS_CHECK(vcz.empty() || vcz.size() == 6);
+    for (std::size_t i = 0; i < vcz.size() && i < 6; ++i)
+        NS_CHECK_NEAR(vcz[i], cpCel[i], 1e-4);
+
+    // Scalars keep the text PixInsight wrote.
+    auto scalar = [&r](const char* id) {
+        return r.header.properties.value(QLatin1String(id)).toString().toDouble();
+    };
+    NS_CHECK(scalar("Observation:Center:RA") == 55.24850972191542);
+    NS_CHECK(scalar("Observation:Center:Dec") == -35.28015117169696);
+    NS_CHECK(scalar("PCL:AstrometricSolution:Grid:ProjectionToImage:Delta")
+             == 0.0016910381763146735);
+
+    // What it is for: the reference sky position falls on the reference
+    // pixel (PixInsight image coordinates are half a pixel from ours). Six
+    // digits put it 0.22 px away.
+    const Wcs w = Wcs::fromHeader(r.header);
+    NS_CHECK(w.valid());
+    double x = 0, y = 0;
+    NS_CHECK(w.skyToPixel(rc[0], rc[1], x, y));
+    NS_CHECK_NEAR(x, ic[0] - 0.5, 1e-6);
+    NS_CHECK_NEAR(y, ic[1] - 0.5, 1e-6);
 }
 
 NS_TEST(fits_synthesizes_cards_from_xisf_properties) {

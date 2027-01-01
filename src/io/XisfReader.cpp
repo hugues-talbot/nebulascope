@@ -2,6 +2,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QLocale>
 #include <QXmlStreamReader>
 #include <QtEndian>
 #include <algorithm>
@@ -43,11 +44,11 @@ static QString xisfTypeString(LibXISF::Image::SampleFormat f) {
     }
 }
 
-// This libXISF release exposes no file-level properties API and skips
-// vector/matrix property types — which is precisely what PixInsight's
-// PCL:AstrometricSolution:* uses. The monolithic XISF header is plain XML at a
-// fixed offset, so scan it ourselves: scalars from the value attribute,
-// F64Vector/F64Matrix decoded from inline base64 or attached blocks.
+// libXISF exposes no file-level properties API, and what it returns for an
+// image property is a string that loses digits (see scanXmlProperties). The
+// monolithic XISF header is plain XML at a fixed offset, so scan it ourselves:
+// scalars from the value attribute, F64Vector/F64Matrix decoded from inline
+// base64 or attached blocks.
 DisplayFunction parseDisplayFunction(const QString& m, const QString& s, const QString& h) {
     DisplayFunction df;
     auto fill = [](const QString& attr, double out[4]) -> bool {
@@ -64,6 +65,18 @@ DisplayFunction parseDisplayFunction(const QString& m, const QString& s, const Q
     return df;
 }
 
+//
+// Which value wins when libXISF has already given one for the same id:
+//  - Floating-point values: ours. Variant::toString() of libXISF 0.2.18 prints
+//    an F64Vector with six significant digits and a Float32/Float64 scalar
+//    with six decimals, and PixInsight stores the reference point of an
+//    astrometric solution as two F64Vectors: (55.248510357232,
+//    -35.280151534591) came back as (55.2485, -35.2802), 0.18" away
+//    (docs/DECISIONS.md, 2027-01-01). Here a scalar keeps the text PixInsight
+//    wrote, and a vector or matrix is printed with the fewest digits that
+//    give back the same double.
+//  - Everything else (strings, integers, time points, compressed blocks,
+//    which only libXISF decodes): libXISF's.
 static void scanXmlProperties(const QString& path, QVariantMap& props,
                               DisplayFunction* displayFn) {
     QFile f(path);
@@ -95,10 +108,15 @@ static void scanXmlProperties(const QString& path, QVariantMap& props,
         if (id.isEmpty()) continue;
 
         QString value = attrs.value(QLatin1String("value")).toString();
+        // True when `value` is exact where libXISF's string is not.
+        bool exact = !value.isEmpty() && (type == QLatin1String("Float32") ||
+                                          type == QLatin1String("Float64"));
         if (value.isEmpty()) {
             const QString loc = attrs.value(QLatin1String("location")).toString();
             QByteArray raw;
-            if (loc.startsWith(QLatin1String("inline"))) {
+            if (attrs.hasAttribute(QLatin1String("compression"))) {
+                // The bytes are not the values: leave the block to libXISF.
+            } else if (loc.startsWith(QLatin1String("inline"))) {
                 raw = QByteArray::fromBase64(x.readElementText().toLatin1());
             } else if (loc.startsWith(QLatin1String("attachment:"))) {
                 const QStringList parts = loc.split(QLatin1Char(':'));
@@ -114,8 +132,9 @@ static void scanXmlProperties(const QString& path, QVariantMap& props,
                     const double* d = reinterpret_cast<const double*>(raw.constData());
                     QStringList vals;
                     for (qsizetype i = 0; i < raw.size() / 8; ++i)
-                        vals << QString::number(d[i], 'g', 13);
+                        vals << QString::number(d[i], 'g', QLocale::FloatingPointShortest);
                     value = vals.join(QLatin1String(", "));
+                    exact = true;
                     const QString rows = attrs.value(QLatin1String("rows")).toString();
                     const QString cols = attrs.value(QLatin1String("columns")).toString();
                     if (!rows.isEmpty() && !cols.isEmpty())
@@ -125,7 +144,7 @@ static void scanXmlProperties(const QString& path, QVariantMap& props,
                 }
             }
         }
-        if (!value.isEmpty() && !props.contains(id))
+        if (!value.isEmpty() && (exact || !props.contains(id)))
             props.insert(id, value);
     }
 }
@@ -190,9 +209,9 @@ LoadResult XisfReader::load(const QString& path, const LoadOptions& opts) const 
             r.header.properties.insert(QString::fromStdString(p.id),
                                        QString::fromStdString(p.value.toString()));
 
-        // PixInsight attaches the astrometric solution as vector/matrix typed
-        // properties, which this libXISF build does not surface — recover them
-        // (and any other missed properties) straight from the XML header.
+        // Then the XML header itself: the properties libXISF did not return,
+        // and the floating-point ones again, at full precision (PixInsight
+        // stores the astrometric solution as F64Vector/F64Matrix properties).
         scanXmlProperties(path, r.header.properties, &r.header.displayFn);
 
         // Promote integer images to Float32 (XISF integers normalize to [0,1]).
