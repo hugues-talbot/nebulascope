@@ -151,6 +151,21 @@ if(BUILD_TESTING)
         add_test(NAME ${t} COMMAND test_${t})
     endforeach()
 
+    # The annotation layer and the drawing tools of the view, without the
+    # rest of the application: where an annotation is drawn in the scene and
+    # what a mouse pick reports (the half pixel between pixel coordinates and
+    # Qt's scene coordinates). Widgets, so it runs on the offscreen platform.
+    add_executable(test_annotations
+        ${CMAKE_SOURCE_DIR}/tests/test_annotations.cpp
+        ui/AnnotationLayer.cpp
+        ui/ImageView.cpp)
+    target_include_directories(test_annotations PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+    target_link_libraries(test_annotations PRIVATE astro_core Qt6::Widgets)
+    add_test(NAME annotations COMMAND test_annotations)
+    set_tests_properties(annotations PROPERTIES
+                         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+                         TIMEOUT 60)
+
     # End-to-end smoke test: the real app runs tests/smoke.nsc headless.
     # cwd = repo root (the script opens tests/testdata/… and writes its
     # smoke_* outputs there, gitignored); exit code = script failure count.

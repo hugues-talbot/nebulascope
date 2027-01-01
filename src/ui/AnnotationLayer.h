@@ -26,6 +26,11 @@ class QJsonDocument;
 
 namespace astro {
 
+// Positions (x, y, x2, y2) are PIXEL coordinates: the centre of pixel (i, j)
+// is at (i, j), as for the plate solution and the PSF centroids, and as
+// stored in the sidecar file. The layer draws them half a pixel further in
+// the Qt scene, where that centre is at (i + 0.5, j + 0.5), and the view
+// converts mouse picks the other way (core/PixelCoords.h).
 struct Annotation {
     // Box: a rotated rectangle sharing the ellipse's geometry fields (centre
     // x,y, HALF-sizes a,b, angleDeg) — and therefore its handles and maps.

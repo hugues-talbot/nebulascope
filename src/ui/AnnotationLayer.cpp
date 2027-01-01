@@ -1,5 +1,6 @@
 #include "ui/AnnotationLayer.h"
 #include "core/Preferences.h"
+#include "core/PixelCoords.h"
 #include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QGraphicsItemGroup>
@@ -129,13 +130,16 @@ void AnnotationLayer::rebuild(int w, int h, const Wcs& wcs,
 }
 
 // Handle geometry shared by rebuildHandles() and commitMoves(): where each
-// handle sits in scene coordinates for a given annotation.
+// handle sits in SCENE coordinates for a given annotation (whose own
+// coordinates are pixel coordinates, half a pixel from the scene's: see
+// core/PixelCoords.h).
 static QPointF handleHome(const Annotation& a, const QString& role) {
-    if (role == QLatin1String("p1")) return { a.x, a.y };
-    if (role == QLatin1String("p2")) return { a.x2, a.y2 };
+    if (role == QLatin1String("p1")) return pixelToScene({ a.x, a.y });
+    if (role == QLatin1String("p2")) return pixelToScene({ a.x2, a.y2 });
     const double th = qDegreesToRadians(a.angleDeg);
-    if (role == QLatin1String("a")) return { a.x + a.a * std::cos(th), a.y + a.a * std::sin(th) };
-    return { a.x - a.b * std::sin(th), a.y + a.b * std::cos(th) };   // "b": perpendicular
+    if (role == QLatin1String("a"))
+        return pixelToScene({ a.x + a.a * std::cos(th), a.y + a.a * std::sin(th) });
+    return pixelToScene({ a.x - a.b * std::sin(th), a.y + a.b * std::cos(th) });   // "b": perpendicular
 }
 
 void AnnotationLayer::rebuildHandles() {
@@ -174,7 +178,8 @@ void AnnotationLayer::buildGrid(int w, int h, const Wcs& wcs) {
     QPen pen(gridCol, 0);                         // width 0 = cosmetic (1px at any zoom)
 
     if (!wcs.valid()) {
-        // Pixel-grid fallback: lines every ~1/8 of the larger dimension.
+        // Pixel-grid fallback: lines every ~1/8 of the larger dimension, on
+        // pixel BOUNDARIES (scene coordinates: the frame is [0, w] x [0, h]).
         const int step = std::max(64, ((std::max(w, h) / 8) / 50) * 50);
         QPainterPath p;
         for (int x = step; x < w; x += step) { p.moveTo(x, 0); p.lineTo(x, h); }
@@ -239,6 +244,9 @@ void AnnotationLayer::buildGrid(int w, int h, const Wcs& wcs) {
             prevX = px; prevY = py; havePrev = true;
         }
         if (path.isEmpty()) return;
+        // The solution works in pixel coordinates; the scene is half a pixel
+        // from them.
+        path.translate(kPixelCentre, kPixelCentre);
         auto* item = new QGraphicsPathItem(path);
         item->setPen(QPen(gridCol, 0));
         m_group->addToGroup(item);
@@ -261,7 +269,7 @@ void AnnotationLayer::buildGrid(int w, int h, const Wcs& wcs) {
             chip->setPen(Qt::NoPen);
             for (QGraphicsItem* it : { (QGraphicsItem*)chip, (QGraphicsItem*)label }) {
                 it->setFlag(QGraphicsItem::ItemIgnoresTransformations);
-                it->setPos(firstX, firstY);
+                it->setPos(pixelToScene({ firstX, firstY }));
                 it->setRotation(ang);
             }
             chip->setZValue(1);
@@ -283,7 +291,11 @@ void AnnotationLayer::buildGrid(int w, int h, const Wcs& wcs) {
 
 void AnnotationLayer::buildAnnotations(const std::vector<Annotation>& annotations) {
     for (std::size_t idx = 0; idx < annotations.size(); ++idx) {
-        const Annotation& a = annotations[idx];
+        // Drawn in scene coordinates: a copy with its positions (not its
+        // sizes) moved from pixel coordinates to the scene's.
+        Annotation a = annotations[idx];
+        a.x += kPixelCentre;  a.y += kPixelCentre;
+        a.x2 += kPixelCentre; a.y2 += kPixelCentre;
         // Inverted contrast: complement the stroke colour so dark strokes sit on
         // bright fields; the user's chosen hue stays recognisable as its inverse.
         const QColor col = m_inverted
@@ -411,8 +423,8 @@ bool AnnotationLayer::commitMoves(std::vector<Annotation>& annotations) {
         if (movedByGroup.contains(idx)) continue;
         Annotation& a = annotations[std::size_t(idx)];
         const QString role = it->data(2).toString();
-        const QPointF now = it->pos();                // handleHome + drag offset
-        if (now == handleHome(a, role)) continue;
+        if (it->pos() == handleHome(a, role)) continue;   // handleHome + drag offset
+        const QPointF now = sceneToPixel(it->pos());      // the model is in pixel coordinates
         if (role == QLatin1String("p1")) { a.x = now.x(); a.y = now.y(); }
         else if (role == QLatin1String("p2")) { a.x2 = now.x(); a.y2 = now.y(); }
         else if (role == QLatin1String("a")) {

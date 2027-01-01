@@ -490,7 +490,9 @@ A pure **vector overlay** — never rasterized into the data.
   annotations always makes them visible.
 - **Invert contrast** — right-click menu, for bright fields.
 - **Persistence** — JSON sidecars (`<image>_annotation.json`), auto-loaded on
-  open (Preferences toggle). *Save* overwrites silently; *Save As…* asks.
+  open (Preferences toggle). Positions in the file are pixel coordinates,
+  counted from 0 with the centre of the first pixel at (0, 0), the same as
+  the status-bar readout. *Save* overwrites silently; *Save As…* asks.
   Sidecars also carry the image **orientation** and the full **display
   state** (`display` key: stretch, windowing, GHS, colormap, adjustments —
   §4); saving works with no shapes at all. Unsaved annotations warn on

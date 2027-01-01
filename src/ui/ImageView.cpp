@@ -1,4 +1,5 @@
 #include "ui/ImageView.h"
+#include "core/PixelCoords.h"
 #include <QGraphicsScene>
 #include <QGraphicsPixmapItem>
 #include <QPen>
@@ -313,7 +314,8 @@ void ImageView::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::LeftButton && m_tool != DrawTool::None) {
         const QPointF sp = mapToScene(e->pos());
         if (m_tool == DrawTool::Text) {
-            const double tx = sp.x(), ty = sp.y();
+            const QPointF tp = sceneToPixel(sp);         // annotations: pixel coordinates
+            const double tx = tp.x(), ty = tp.y();
             setDrawTool(DrawTool::None);
             emit textPointPicked(tx, ty);
             emit drawToolFinished();
@@ -490,23 +492,28 @@ void ImageView::mouseReleaseEvent(QMouseEvent* e) {
         const QPointF sp = mapToScene(e->pos());
         const DrawTool tool = m_tool;
         setDrawTool(DrawTool::None);                 // clears preview + m_drawing
+        // The shapes go into annotations, which hold pixel coordinates: the
+        // positions (not the sizes) leave the scene's half pixel behind. The
+        // sky patch stays a scene rectangle: it selects whole pixels.
+        const QPointF p0 = sceneToPixel(m_drawStart), p1 = sceneToPixel(sp);
         if (tool == DrawTool::Line) {
             if (QLineF(m_drawStart, sp).length() > 3)
-                emit lineDrawn(m_drawStart.x(), m_drawStart.y(), sp.x(), sp.y());
+                emit lineDrawn(p0.x(), p0.y(), p1.x(), p1.y());
         } else if (tool == DrawTool::SkyPatch) {
             const QRectF pr = QRectF(m_drawStart, sp).normalized();
             if (pr.width() > 2 && pr.height() > 2)
                 emit skyPatchPicked(pr.x(), pr.y(), pr.width(), pr.height());
         } else if (tool == DrawTool::Box) {
             const QRectF pr = QRectF(m_drawStart, sp).normalized();
+            const QPointF c = sceneToPixel(pr.center());
             if (pr.width() > 3 || pr.height() > 3)
-                emit boxDrawn(pr.center().x(), pr.center().y(),
+                emit boxDrawn(c.x(), c.y(),
                               std::max(1.0, pr.width() / 2.0), std::max(1.0, pr.height() / 2.0));
         } else {
             const double a = std::fabs(sp.x() - m_drawStart.x());
             const double b = std::fabs(sp.y() - m_drawStart.y());
             if (a > 2 || b > 2)
-                emit ellipseDrawn(m_drawStart.x(), m_drawStart.y(), std::max(a, 2.0), std::max(b, 2.0));
+                emit ellipseDrawn(p0.x(), p0.y(), std::max(a, 2.0), std::max(b, 2.0));
         }
         emit drawToolFinished();
         return;

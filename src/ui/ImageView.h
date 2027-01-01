@@ -89,17 +89,22 @@ signals:
     void pixelHovered(int x, int y, double r, double g, double b, bool valid);
     void viewNavigated();                 // user zoomed/panned/fit this view
     // Neutral-black picker: a small rectangle dragged over empty sky
-    // (image coordinates, normalized rect).
+    // (scene coordinates, a rectangle of whole pixels once rounded out;
+    // normalized rect).
     void skyPatchPicked(double x, double y, double w, double h);
     // Right-click without drag. x/y are image pixels; onImage says whether the
     // click landed inside the image bounds.
     void contextMenuRequested(const QPoint& globalPos, int x, int y, bool onImage);
-    // Drawing-tool results, in image-pixel coordinates.
+    // Drawing-tool results, in PIXEL coordinates (the centre of pixel (i, j)
+    // at (i, j): the mouse position in the scene less half a pixel, see
+    // core/PixelCoords.h), ready to be stored in an annotation.
     void ellipseDrawn(double cx, double cy, double a, double b);
     void boxDrawn(double cx, double cy, double halfW, double halfH);   // dragged corner to corner
     void lineDrawn(double x1, double y1, double x2, double y2);
     void textPointPicked(double x, double y);
-    void registerPointPicked(double x, double y);   // Register tool: a feature clicked
+    // Register tool: a feature clicked. SCENE coordinates, like the view
+    // transforms the pick is combined with.
+    void registerPointPicked(double x, double y);
     void drawToolFinished();       // tool disarmed — uncheck the toolbar button
     void annotationsEdited();      // user finished dragging annotation items
     // Left-press resolved: on an annotation item (isHandle for resize squares)

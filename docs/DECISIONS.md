@@ -677,3 +677,61 @@ into them (CRPIX 400.5 against 399.5) and now compare 400.5 with 400.0.
 Reading PixInsight solutions correctly exposed a second half pixel, in the
 annotation layer, which had cancelled the first for PixInsight files: the
 next entry.
+
+## Annotations hold pixel coordinates; the scene is half a pixel away (2026-12-31)
+
+Two coordinate systems meet at the annotation layer, and it treated them
+as one. PIXEL coordinates put the centre of pixel (i, j) at (i, j): the
+plate solution, the hover readout, the PSF centroids, DS9 pixel regions
+after their 1-based shift, and the annotation transforms (a flip maps x to
+(w-1) - x) all use them. Qt's SCENE coordinates give pixel (i, j) the
+square [i, i+1) x [j, j+1), centre at (i + 0.5, j + 0.5). Annotations
+were filled with pixel coordinates by every computed source (Gaia
+circles, PSF markers, DS9 and catalogue imports, the RA/Dec grid) and with
+scene coordinates by the mouse, and drawn at those numbers in the scene.
+So everything computed was drawn half a pixel up and to the left of the
+pixel it named, for FITS and XISF alike, and a hand-drawn shape moved by
+one pixel against the image under a flip.
+
+Decision: an annotation holds pixel coordinates, in memory and in the
+sidecar file, and the conversion happens in two places only.
+`AnnotationLayer` adds the half pixel when it draws (shapes, labels,
+handles, the curves of the sky grid) and takes it off when a dragged
+handle is read back; `ImageView` takes it off the mouse position before
+it reports an ellipse, a box, a line or a text point. Sizes are never
+shifted. `core/PixelCoords.h` defines both systems and the two
+conversions, and nothing else adds or subtracts 0.5 for this purpose.
+Pixel coordinates were kept as the annotation's own because every computed
+source and the transforms already used them and only the mouse did not;
+the other choice would have moved the half pixel into the plate solution,
+the PSF fit and the DS9 reader.
+
+Left in scene coordinates on purpose: what selects whole pixels or
+combines with the view transforms. The sky patch and the crop are
+rectangles of pixels; the pixel under the pointer is floor(scene); the
+Match picks go into view-to-view transforms, which map scene points; the
+pixel grid drawn without a plate solution marks pixel boundaries.
+
+Checked on screen, not only in the model: a 21 x 15 image with two bright
+pixels and a DS9 circle on each, rendered at 56.7 screen pixels per image
+pixel. The circle centres were (-0.50, -0.50) px from the centres of
+their pixels before, and (0.00, 0.00) after. `tests/test_annotations.cpp`
+(the `annotations` test, widgets on the offscreen platform) holds the
+drawn position of each shape, the handles and their read-back, a sky
+position drawn on the pixel it names with the meridian through it, and
+the coordinates each drawing tool reports for a real mouse press; every
+case fails with the half pixel removed.
+
+Consequences. New shapes drawn by hand appear exactly where they were
+drawn, as before. Shapes drawn by hand with earlier versions and saved in
+a sidecar now appear half a pixel down and to the right of where they
+were; computed shapes saved earlier now appear where they belong. The
+sidecar format does not change and its version stays 1: the file never
+said which of the two it held, and now it holds pixel coordinates. Any
+other reader of these files (the imview successor reads and writes them)
+has to draw them the same way.
+
+Known and not changed here: Match from WCS fits a transform between two
+images in pixel coordinates and uses it between scene points. The two
+agree for frames in the same orientation and differ by up to one pixel
+for frames turned by half a turn (read from the code, not measured).

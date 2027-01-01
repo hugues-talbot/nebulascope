@@ -131,7 +131,11 @@ lock: the multi-HDU probe stands aside while a worker decode is in flight.
   contrast/bias drag (it only reports pointer fractions — the mapping to
   Brightness/Contrast is in core `Adjustments`); the preview-patch overlay.
 - **AnnotationLayer** — vector overlay + RA/Dec grid; rebuilds from plain
-  `Annotation` data (ellipse, box, line, text). Ellipse and box rotation
+  `Annotation` data (ellipse, box, line, text). Annotations hold pixel
+  coordinates (centre of pixel (i, j) at (i, j)); the layer draws them
+  half a pixel further in the Qt scene and `ImageView` converts the
+  drawing tools' mouse positions back (`core/PixelCoords.h` is the only
+  place that defines the two systems). Ellipse and box rotation
   use explicit QTransforms (QTBUG-22335: `setRotation` is unreliable
   inside item groups).
 - **HistogramPanel/View, ColorBar, InfoPanel, CombineDialog,
@@ -201,6 +205,9 @@ normalization + per-codec compression, compression subblocks as PixInsight
 plan), catalog,
 combine (+ colour transport), colormap, debayer, psf, deconv, starremove,
 gaia, simbad (the failover with a scripted probe, no network), ds9reg —
+one widget test without the main window, `annotations`
+(`tests/test_annotations.cpp`: where the layer draws and what the drawing
+tools report, offscreen QPA) —
 plus three tests that run the real app headless (offscreen
 QPA) via ScriptRunner: `smoke` (`tests/smoke.nsc`), `settings_isolation`
 (a scripted run writes no settings file; Unix) and `sidecar_conformance`

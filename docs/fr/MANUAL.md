@@ -571,6 +571,8 @@ Un pur **calque vectoriel** — jamais rastérisé dans les données.
 - **Inverser le contraste** — menu clic droit, pour les champs brillants.
 - **Persistance** — fichiers annexes JSON (`<image>_annotation.json`),
   chargés automatiquement à l'ouverture (réglable dans les Préférences).
+  Les positions y sont en coordonnées pixel, comptées à partir de 0, le
+  centre du premier pixel étant en (0, 0), comme dans la barre d'état.
   *Enregistrer* écrase sans demander ; *Enregistrer sous…* demande. Les
   annexes portent aussi l'**orientation** de l'image et l'**état
   d'affichage** complet (clé `display` : étirement, fenêtrage, GHS,
