@@ -79,14 +79,16 @@ NS_TEST(wcs_cdelt_crota_fallback) {
 }
 
 NS_TEST(wcs_pcl_properties_match_fits_keywords) {
-    // The same solution through both parsers must agree (PI's image
-    // coordinates are 0-based top-left; FITS CRPIX is 1-based).
+    // The same solution through both parsers must agree. PixInsight's image
+    // coordinates have their origin at the top-left CORNER of the first
+    // pixel, whose centre is at (0.5, 0.5); FITS puts that centre at (1, 1).
+    // So CRPIX = image coordinate + 0.5, as PixInsight itself writes it.
     const double s = 1.2 / 3600.0;
     ImageHeader fits = tanHeader(210.5, 54.3, 400.5, 300.5, 1.2);
     ImageHeader pcl;
     pcl.properties["PCL:AstrometricSolution:ProjectionSystem"] = "Gnomonic";
     pcl.properties["PCL:AstrometricSolution:ReferenceCelestialCoordinates"] = "210.5, 54.3";
-    pcl.properties["PCL:AstrometricSolution:ReferenceImageCoordinates"] = "399.5, 299.5";
+    pcl.properties["PCL:AstrometricSolution:ReferenceImageCoordinates"] = "400.0, 300.0";
     pcl.properties["PCL:AstrometricSolution:LinearTransformationMatrix"] =
         QStringLiteral("[2×2] %1, 0, 0, %2").arg(-s, 0, 'g', 15).arg(s, 0, 'g', 15);
     Wcs a = Wcs::fromHeader(fits), b = Wcs::fromHeader(pcl);
@@ -110,7 +112,7 @@ NS_TEST(wcs_standard_solution_namespace) {
     std1.properties["AstrometricSolution:Version"] = "1.0";
     std1.properties["AstrometricSolution:ProjectionSystem"] = "Gnomonic";
     std1.properties["AstrometricSolution:ReferenceCelestialCoordinates"] = "210.5, 54.3";
-    std1.properties["AstrometricSolution:ReferenceImageCoordinates"] = "399.5, 299.5";
+    std1.properties["AstrometricSolution:ReferenceImageCoordinates"] = "400.0, 300.0";
     std1.properties["AstrometricSolution:LinearTransformationMatrix"] = mat;
     Wcs a = Wcs::fromHeader(fits), b = Wcs::fromHeader(std1);
     NS_CHECK(a.valid() && b.valid());
@@ -124,7 +126,7 @@ NS_TEST(wcs_standard_solution_namespace) {
     ImageHeader both = std1;
     both.properties["PCL:AstrometricSolution:ProjectionSystem"] = "Gnomonic";
     both.properties["PCL:AstrometricSolution:ReferenceCelestialCoordinates"] = "10.0, -20.0";
-    both.properties["PCL:AstrometricSolution:ReferenceImageCoordinates"] = "399.5, 299.5";
+    both.properties["PCL:AstrometricSolution:ReferenceImageCoordinates"] = "400.0, 300.0";
     both.properties["PCL:AstrometricSolution:LinearTransformationMatrix"] = mat;
     Wcs c = Wcs::fromHeader(both);
     NS_CHECK(c.valid());
@@ -136,6 +138,82 @@ NS_TEST(wcs_standard_solution_namespace) {
     // unavailable: the older namespace is not used in its place.
     both.properties["AstrometricSolution:ProjectionSystem"] = "Stereographic";
     NS_CHECK(!Wcs::fromHeader(both).valid());
+}
+
+NS_TEST(wcs_pixinsight_coordinates_are_corner_based) {
+    // By definition: a solution whose reference point is the geometric
+    // centre of a W x H image, PixInsight coordinates (W/2, H/2), has its
+    // reference at pixel coordinates ((W-1)/2, (H-1)/2) here, where the
+    // centre of pixel (i, j) is at (i, j).
+    {
+        ImageHeader h;
+        h.properties["AstrometricSolution:ProjectionSystem"] = "Gnomonic";
+        h.properties["AstrometricSolution:ReferenceCelestialCoordinates"] = "55.25, -35.28";
+        h.properties["AstrometricSolution:ReferenceImageCoordinates"] = "4764, 3176";
+        h.properties["AstrometricSolution:LinearTransformationMatrix"] =
+            "[2×2] -3.4e-05, -2.095e-04, 2.095e-04, -3.4e-05";
+        Wcs w = Wcs::fromHeader(h);
+        NS_CHECK(w.valid());
+        double x = 0, y = 0;
+        NS_CHECK(w.skyToPixel(55.25, -35.28, x, y));
+        NS_CHECK_NEAR(x, (9528 - 1) / 2.0, 1e-6);
+        NS_CHECK_NEAR(y, (6352 - 1) / 2.0, 1e-6);
+    }
+
+    // Measured: the linear layer of the solution of a 9528 x 6352 image
+    // written by PixInsight 1.9.6 (ImageSolver 6.7.1, 0.764 arcsec/px), and
+    // the 17 unsaturated stars among its control points within 300 px of the
+    // reference point. Columns: the centroid of the star in the pixel data
+    // (Gaussian fit, sample (i, j) taken at (i, j)), then the catalogue
+    // position stored with the control point. The same stars' PixInsight
+    // coordinates are these centroids plus (0.50, 0.50). Over the whole
+    // image (2184 stars) the difference is 0.500 and 0.499 px with a
+    // scatter of 0.005 px. The linear layer alone follows the stars to
+    // about 0.15 px rms this close to the reference point, so the mean
+    // residual tells the two conventions apart: (-0.03, -0.05) px with
+    // the half-pixel offset, (+0.47, +0.45) px with a whole one.
+    ImageHeader h;
+    h.properties["AstrometricSolution:Version"] = "1.0";
+    h.properties["AstrometricSolution:ProjectionSystem"] = "Gnomonic";
+    h.properties["AstrometricSolution:ReferenceCelestialCoordinates"] =
+        "55.248510357232, -35.280151534591";
+    h.properties["AstrometricSolution:ReferenceImageCoordinates"] =
+        "4764.0176094776, 3176.0150481664";
+    h.properties["AstrometricSolution:LinearTransformationMatrix"] =
+        "[2×2] -3.402915075737069e-05, -2.095058658058297e-04, "
+        "2.094606468979949e-04, -3.406799546956813e-05";
+    Wcs w = Wcs::fromHeader(h);
+    NS_CHECK(w.valid());
+    static const double stars[][4] = {
+        { 4514.131, 3038.059, 55.29424164, -35.32775005 },
+        { 4544.906, 3109.471, 55.27460995, -35.32373732 },
+        { 4861.899, 3130.454, 55.25597200, -35.25797777 },
+        { 4801.665, 3337.149, 55.20538845, -35.27764910 },
+        { 4651.186, 2968.207, 55.30645864, -35.29661784 },
+        { 4950.038, 3316.027, 55.20463881, -35.24581479 },
+        { 4860.469, 3060.391, 55.27402487, -35.25588507 },
+        { 4700.532, 2914.550, 55.31817440, -35.28444062 },
+        { 4647.597, 3288.358, 55.22434602, -35.30829844 },
+        { 4925.686, 2972.642, 55.29383011, -35.23921163 },
+        { 4845.665, 2981.440, 55.29491521, -35.25629670 },
+        { 4667.661, 3185.692, 55.24989264, -35.30059731 },
+        { 4716.208, 3130.539, 55.26203493, -35.28853696 },
+        { 4679.114, 2955.290, 55.30860177, -35.29032219 },
+        { 4696.549, 2978.000, 55.30204372, -35.28744688 },
+        { 4512.207, 3199.112, 55.25293587, -35.33365305 },
+        { 4577.264, 3050.478, 55.28841392, -35.31493344 },
+    };
+    const int n = int(sizeof stars / sizeof stars[0]);
+    double mx = 0, my = 0;
+    for (const auto& s : stars) {
+        double x = 0, y = 0;
+        NS_CHECK(w.skyToPixel(s[2], s[3], x, y));
+        NS_CHECK(std::fabs(x - s[0]) < 0.4 && std::fabs(y - s[1]) < 0.4);
+        mx += (x - s[0]) / n;
+        my += (y - s[1]) / n;
+    }
+    NS_CHECK(std::fabs(mx) < 0.15);     // 0.47 with the old whole-pixel offset
+    NS_CHECK(std::fabs(my) < 0.15);     // 0.45
 }
 
 NS_TEST(wcs_transform_inverses) {

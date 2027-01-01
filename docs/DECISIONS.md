@@ -634,3 +634,46 @@ A side effect on writing: libXISF 0.2.18 stores a block that does not
 shrink uncompressed, as Revision 2 asks. Readers older than that revision
 cannot read such a block. It only arises for data that compression cannot
 reduce at all.
+
+## PixInsight image coordinates are corner-based: half a pixel, not one (2026-12-31)
+
+A PixInsight solution was read with a reference pixel half a pixel off.
+`Wcs::fromPclProperties` set CRPIX to `ReferenceImageCoordinates` + 1, on
+the belief that PixInsight's image coordinates were ours (0-based, top-left)
+and only FITS's 1-based count had to be added. They are not ours. The
+XISF specification gives pixel (i, j) the area [i, i+1) x [j, j+1), centre
+at (i + 0.5, j + 0.5); `Wcs` works with the centre of pixel (i, j) at
+(i, j), which is what the hover readout, the PSF centroids and the FITS
+path (centre of the first pixel at CRPIX 1) use. The right offset is 0.5,
+and PixInsight's own code says so: when it wrote WCS keywords it converted
+with x_image = x_FITS - 0.5 (PCL 2.16.0, `AstrometricMetadata::
+ComputeWCSKeywords`).
+
+Measured before changing anything, on a 9528 x 6352 frame solved by
+PixInsight 1.9.6 (ImageSolver 6.7.1, 0.764 arcsec per pixel). The file
+stores 2304 control points, the star positions the solver used. Gaussian
+centroids of the same stars in the pixel data, sample (i, j) taken at
+(i, j), differ from the stored image coordinates by 0.500 px in x and
+0.499 px in y over 2184 unsaturated stars, with a scatter of 0.005 px and
+no dependence on the position in the frame. Through the solution as
+NebulaScope read it, catalogue positions fell (+0.47, +0.45) px from the
+centroids for the 17 control-point stars within 300 px of the reference
+point, and (+0.48, +0.44) px for 18 Gaia DR3 sources fetched
+independently (standard errors 0.03 to 0.04 px; the linear layer alone
+scatters by 0.12 to 0.18 px there). With the half-pixel offset the first
+figure becomes (-0.03, -0.05) px. In the application, Identify Star in
+Gaia DR3 on eleven of those stars reported a median separation of 0.54
+arcsec before and 0.22 after; 0.54 arcsec is half a pixel on each axis.
+
+What was wrong before, for PixInsight solutions only: the RA/Dec of the
+hover readout and of the context menu, the separation reported by
+Identify Star in Gaia DR3, Match from WCS between a PixInsight frame and
+a FITS one, and the CRPIX written when a crop of such a frame was saved
+(crops saved by earlier versions carry the half-pixel shift). The test
+`wcs_pixinsight_coordinates_are_corner_based` holds the 17 stars; the two
+older tests that compared the parsers had the same wrong belief written
+into them (CRPIX 400.5 against 399.5) and now compare 400.5 with 400.0.
+
+Reading PixInsight solutions correctly exposed a second half pixel, in the
+annotation layer, which had cancelled the first for PixInsight files: the
+next entry.

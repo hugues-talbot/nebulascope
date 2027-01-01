@@ -25,8 +25,12 @@ public:
 
     bool valid() const { return m_valid; }
 
-    // 0-based pixel coordinates (as used by the hover readout; FITS CRPIX is
-    // 1-based and this converts internally). Returns false when !valid().
+    // 0-based pixel coordinates with the CENTRE of pixel (i, j) at (i, j), as
+    // used by the hover readout and the PSF centroids (FITS CRPIX is 1-based
+    // and this converts internally; PixInsight's image coordinates, which put
+    // that centre at (i + 0.5, j + 0.5), are converted on reading). These are
+    // not Qt scene coordinates, where pixel (i, j) covers [i, i+1) x [j, j+1).
+    // Returns false when !valid().
     bool pixelToSky(double x, double y, double& raDeg, double& decDeg) const;
     // Inverse: RA/Dec (degrees) → 0-based pixel. Returns false when !valid()
     // or the point is on the far hemisphere. Used by the grid overlay.

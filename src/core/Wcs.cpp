@@ -119,10 +119,19 @@ Wcs Wcs::fromPclProperties(const ImageHeader& h) {
     }
 
     w.m_crval1 = rc[0]; w.m_crval2 = rc[1];        // degrees
-    // PI image coordinates share our top-left origin; pixelToSky() subtracts a
-    // 1-based FITS-style reference, so offset by one to reuse the same math.
-    w.m_crpix1 = ic[0] + 1.0;
-    w.m_crpix2 = ic[1] + 1.0;
+    // PixInsight image coordinates are continuous, with the origin at the
+    // top-left CORNER of the first pixel: pixel (i, j) covers [i, i+1) x
+    // [j, j+1) and its centre is at (i + 0.5, j + 0.5) (XISF specification,
+    // "Coordinate Systems"; PCL converts with x_image = x_FITS - 0.5 in
+    // AstrometricMetadata::ComputeWCSKeywords). Our pixel coordinates have
+    // the centre of pixel (i, j) at (i, j), and m_crpix is the FITS one
+    // (1-based, the centre of the first pixel at 1), so the reference is
+    // ic + 0.5: the CRPIX1 that PixInsight itself wrote. Rows keep our
+    // top-down order, so the second axis takes the same offset. Measured on a
+    // PixInsight 1.9.6 file (docs/DECISIONS.md, 2026-12-31): its control
+    // points lie 0.500 px from the star centroids in our coordinates.
+    w.m_crpix1 = ic[0] + 0.5;
+    w.m_crpix2 = ic[1] + 0.5;
     w.m_cd11 = m[0]; w.m_cd12 = m[1];              // row-major 2×2, deg/pixel
     w.m_cd21 = m[2]; w.m_cd22 = m[3];
     if (std::fabs(w.m_cd11 * w.m_cd22 - w.m_cd12 * w.m_cd21) < 1e-20) return w;
